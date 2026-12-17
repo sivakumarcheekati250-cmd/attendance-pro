@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Attendance Pro – Correction History v6</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#69758a;--line:#e4e9f1;--blue:#315efb;--green:#15966b;--red:#d84b55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}header{background:#101827;color:#fff;padding:18px max(16px,calc((100% - 1050px)/2))}.brand{font-weight:800}.sub{font-size:12px;color:#bdc8d8}main{max-width:1050px;margin:20px auto;padding:0 14px}.tabs,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tabs{margin-bottom:15px}button{border:0;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer;background:#e8edff;color:#2345c5}button.primary{background:var(--blue);color:#fff}button.danger{background:#fff0f0;color:#b52f3a}.tab.active{background:var(--blue);color:#fff}.panel{display:none}.panel.active{display:block}.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{font-size:25px;font-weight:800}.muted{color:var(--muted);font-size:13px}h2{font-size:19px;margin:0 0 5px}h3{font-size:15px;margin:0 0 10px}label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:9px 0 5px}input,select{width:100%;padding:11px;border:1px solid #d6deea;border-radius:10px;background:#fff;font:inherit;color:var(--ink)}.field{flex:1;min-width:140px}.pill{display:inline-block;padding:4px 8px;border-radius:30px;background:#e9f8f1;color:#08744f;font-size:11px;font-weight:750}.notice{padding:12px;border-radius:12px;background:#fff8e8;color:#74551b;font-size:12px;margin-bottom:14px}.period{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:10px 0}.period:last-child{border:0}.period select{max-width:150px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:520px}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{font-size:11px;color:var(--muted)}.empty{padding:20px;text-align:center;color:var(--muted)}@media(max-width:650px){.grid{grid-template-columns:1fr 1fr}}
+
+#loginGate{max-width:420px;margin:8vh auto;padding:22px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px #10182712}#loginGate h2{margin-bottom:6px}#appRoot[hidden],#loginGate[hidden]{display:none!important}
+</style></head><body>
+<section id="loginGate">
+  <div class="brand">ATTENDANCE PRO</div><div class="sub">Designed by Siva</div>
+  <h2 style="margin-top:22px">Sign in</h2><div class="muted">Use your college roll number and password.</div>
+  <label for="loginRoll">Roll number</label><input id="loginRoll" autocomplete="username" placeholder="Enter roll number">
+  <label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Enter password">
+  <button id="loginBtn" class="primary" style="width:100%;margin-top:14px">Sign in</button>
+  <div style="border-top:1px solid #e4e9f1;margin-top:18px;padding-top:14px">
+    <h3>Create student account</h3><div class="muted">Only approved Pharm-D III Year roll numbers can register. Students choose their own password.</div>
+    <label for="registerRoll">College roll number</label><input id="registerRoll" autocomplete="username" placeholder="Enter roll number">
+    <label for="registerPass">Create password (at least 6 characters)</label><input id="registerPass" type="password" autocomplete="new-password" placeholder="Create password">
+    <label for="registerPass2">Confirm password</label><input id="registerPass2" type="password" autocomplete="new-password" placeholder="Re-enter password">
+    <button id="registerBtn" style="width:100%;margin-top:12px">Register student account</button>
+    <div id="registerMessage" class="muted" role="status" style="margin-top:10px"></div>
+  </div>
+  <div id="loginMessage" class="muted" role="status" style="margin-top:12px"></div>
+</section>
+<div id="appRoot" hidden>
+<header><div class="brand">ATTENDANCE PRO</div><div class="sub">Designed by Siva</div><div style="margin-top:8px"><span id="signedInAs" class="sub"></span> <button id="logoutBtn" style="margin-left:10px">Sign out</button></div></header>
+<main>
+<div class="notice" id="connectionNotice"><b>Firebase cloud mode:</b> Attendance is synced to your signed-in account. Your role is enforced by Firestore security rules.</div>
+<div class="tabs"><button class="tab active" data-tab="daily">Daily entry</button><button class="tab" data-tab="timetable">My timetable</button><button class="tab" data-tab="history">Attendance history</button><button class="tab" data-tab="summary">Summary</button><button class="tab" data-tab="simulator">What-if simulator</button><button class="tab" data-tab="admin" id="adminTab" hidden>Admin dashboard</button></div>
+<section id="daily" class="panel active">
+<div class="card"><h2>Mark today's attendance</h2><div class="muted">The app loads your actual class and lab names from the weekly timetable. Change the date to enter a past day.</div>
+<label>Date</label><input type="date" id="date">
+<div class="row" style="margin-top:12px;justify-content:space-between"><div><b id="dayName">—</b><div class="muted" id="scheduleInfo">Loading schedule…</div></div><button onclick="loadDay()">Load timetable</button></div>
+<div id="dayPeriods" style="margin-top:10px"></div>
+<div class="row" style="justify-content:space-between;margin-top:12px"><div><b id="dayTotals">0 periods</b><div class="muted" id="dayBreakdown">0 attended · 0 absent</div></div><button class="primary" onclick="saveDay()">Save daily attendance</button></div></div>
+</section>
+<section id="timetable" class="panel">
+<div class="card"><h2>Weekly timetable</h2><div class="muted">Your official subject sequence is loaded below. Counted periods exclude Library and lunch.</div><div id="timetableEditor"></div><div class="row" style="margin-top:12px"><button class="primary" onclick="saveTimetable()">Save timetable</button><button onclick="resetTimetable()">Reset example timetable</button></div></div>
+<div class="notice">Loaded from your Pharm-D III Year timetable effective 10-12-2026. Library periods and lunch are excluded; 3-hour labs count as 3 periods. Verify any future timetable changes here.</div>
+</section>
+<section id="history" class="panel"><div class="card"><div class="row" style="justify-content:space-between"><div><h2>Daily history</h2><div class="muted">Saved attendance entries</div></div><button onclick="exportHistory()">Export CSV</button></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Day</th><th>Scheduled</th><th>Attended</th><th>Absent</th><th>Action</th></tr></thead><tbody id="historyRows"></tbody></table></div><div id="emptyHistory" class="empty">No daily entries saved yet.</div></div></section>
+<section id="summary" class="panel"><div class="grid"><div class="card"><div class="muted">Attended periods</div><div class="metric" id="sumAtt">0</div></div><div class="card"><div class="muted">Total conducted</div><div class="metric" id="sumTotal">0</div></div><div class="card"><div class="muted">Current attendance</div><div class="metric" id="sumPct">0%</div></div></div><div class="card"><h3>Targets</h3><div id="targets"></div></div></section>
+<section id="simulator" class="panel">
+<div class="card">
+<h2>What-if leave simulator</h2>
+<div class="muted">Try future leave dates before deciding. This is a prediction only; it never changes your saved attendance.</div>
+<div class="grid" style="margin-top:12px">
+<div><label>Current periods attended</label><input type="number" min="0" id="simAtt" value="0"></div>
+<div><label>Current total conducted periods</label><input type="number" min="0" id="simTotal" value="0"></div>
+<div><label>Your target (%)</label><input type="number" min="0.01" max="100" step="0.01" id="simTarget" value="75"></div>
+</div>
+<div class="muted" style="margin-top:6px">Enter your current official totals. You can use the values shown by your college attendance record.</div>
+<div class="grid" style="margin-top:10px">
+<div><label>Leave starts</label><input type="date" id="simStart"></div>
+<div><label>Leave ends</label><input type="date" id="simEnd"></div>
+</div>
+<div class="row" style="margin-top:12px"><button class="primary" onclick="runSimulation()">Calculate impact</button><button onclick="clearSimulation()">Clear</button></div>
+<div id="simResults" style="margin-top:14px"><div class="empty">Choose dates and calculate to see the predicted impact.</div></div>
+</div>
+<div class="notice">Calculation assumes every scheduled counted period on the selected dates will be missed. Library periods are excluded through your timetable. Public holidays, college closures and special timetable changes must be adjusted in My Timetable before simulating.</div>
+</section>
+<section id="admin" class="panel">
+<div class="card"><div class="row" style="justify-content:space-between"><div><h2>Master Admin Dashboard</h2><div class="muted">Read-only attendance overview for accounts that have saved attendance.</div></div><button class="primary" id="refreshAdmin">Refresh list</button></div><div id="adminStatus" class="muted" style="margin-top:12px">Loading student records…</div><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Roll number</th><th>Attended</th><th>Conducted</th><th>Attendance</th><th>Last saved</th></tr></thead><tbody id="adminRows"></tbody></table></div></div>
+<div class="card" style="margin-top:14px"><h2>Attendance correction history</h2><div class="muted">Master Admin view of recorded changes across student accounts.</div><div id="auditStatus" class="muted" style="margin-top:10px">Open this tab to load correction history.</div><div class="tablewrap"><table><thead><tr><th>Roll number</th><th>Attendance date</th><th>Old status</th><th>New status</th><th>Changed by</th><th>Recorded at</th></tr></thead><tbody id="auditRows"></tbody></table></div></div><div class="notice">Registration checks the permitted roll-number list in this app. This client-side check alone is not secure against someone modifying the app; strong enforcement requires server-side verification or pre-created accounts. This dashboard does not display passwords or private login credentials. Accounts appear after their first successful sign-in to this version. Only roll numbers and attendance summaries are shown; passwords are never stored here. Student registration is available below the sign-in form. Viewer-admin access is not included in this version.</div>
+</section>
+</main>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, collection, doc, getDocs, getDoc, setDoc, deleteDoc, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+const firebaseConfig = { apiKey: "AIzaSyDvwGZbI7euCu0I1AkGi42wjGxjsx1I1ww", authDomain: "attendance-pro-495d9.firebaseapp.com", projectId: "attendance-pro-495d9", storageBucket: "attendance-pro-495d9.firebasestorage.app", messagingSenderId: "1065590512111", appId: "1:1065590512111:web:aa1d91c820ca28f5953e1a" };
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const db = getFirestore(firebaseApp);
+const MASTER_ADMIN_UID = "IRSisAuQQ6aLhQosCad6IC67a6J3";
+function isAllowedStudentRoll(roll) {
+  if (!/^24105C010\d{3}$/.test(roll)) return false;
+  const number = Number(roll.slice(-3));
+  return number >= 1 && number <= 21 && number !== 4;
+}
+let currentUser = null;
+let cloudReady = false;
+const loginGate = document.getElementById("loginGate"), appRoot = document.getElementById("appRoot"), loginMessage = document.getElementById("loginMessage");
+document.getElementById("loginBtn").addEventListener("click", async () => {
+  const roll = document.getElementById("loginRoll").value.trim();
+  const pass = document.getElementById("loginPass").value;
+  if (!roll || !pass) { loginMessage.textContent = "Enter your roll number and password."; return; }
+  loginMessage.textContent = "Signing in…";
+  try { await signInWithEmailAndPassword(auth, `${roll}@attendance-pro-495d9.firebaseapp.com`, pass); loginMessage.textContent = ""; }
+  catch (e) { loginMessage.textContent = e.code === "auth/invalid-credential" ? "Incorrect roll number or password." : (e.message || "Unable to sign in."); }
+});
+document.getElementById("registerBtn").addEventListener("click", async () => {
+  const roll = document.getElementById("registerRoll").value.trim().toUpperCase();
+  const pass = document.getElementById("registerPass").value;
+  const pass2 = document.getElementById("registerPass2").value;
+  const msg = document.getElementById("registerMessage");
+  if (!isAllowedStudentRoll(roll)) { msg.textContent = "Registration is allowed only for roll numbers 24105C010001–24105C010003 and 24105C010005–24105C010021. Roll number 24105C010004 is reserved for Master Admin."; return; }
+  if (pass.length < 6) { msg.textContent = "Password must contain at least 6 characters."; return; }
+  if (pass !== pass2) { msg.textContent = "The passwords do not match."; return; }
+  msg.textContent = "Creating account…";
+  try {
+    const credential = await createUserWithEmailAndPassword(auth, `${roll}@attendance-pro-495d9.firebaseapp.com`, pass);
+    await setDoc(doc(db, "users", credential.user.uid), { rollNumber: roll, role: "student", createdAt: serverTimestamp(), lastLoginAt: serverTimestamp() });
+    msg.textContent = "Account created and automatically approved. You are now signed in.";
+  } catch (e) {
+    msg.textContent = e.code === "auth/email-already-in-use" ? "This roll number already has an account. Sign in instead." : (e.code === "auth/weak-password" ? "Choose a stronger password (at least 6 characters)." : "Registration failed: " + (e.code || e.message));
+  }
+});
+document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+  loginGate.hidden = !!user; appRoot.hidden = !user;
+  if (user) {
+    const roll = (user.email || "").split("@")[0];
+    const isMaster = user.uid === MASTER_ADMIN_UID;
+    document.getElementById('adminTab').hidden = !isMaster;
+    document.getElementById("signedInAs").textContent = "Signed in: " + roll + (isMaster ? " · Primary Master Admin" : " · Student");
+    try {
+      // Register this signed-in account so the Primary Master Admin can discover it.
+      // This stores only the roll number and timestamps, never passwords.
+      await setDoc(doc(db, "users", user.uid), {
+        rollNumber: roll,
+        lastLoginAt: serverTimestamp()
+      }, { merge: true });
+      await loadCloudRecords();
+      cloudReady = true;
+      $("connectionNotice").innerHTML = "<b>Cloud connected:</b> Your attendance records are synced with Firebase.";
+      loadDay(); renderSummary();
+    } catch (e) {
+      cloudReady = false;
+      $("connectionNotice").innerHTML = "<b>Cloud connection blocked:</b> Firestore rules are not published yet, or access is denied. Your entries will not be saved to cloud. Error: " + (e.code || e.message);
+    }
+  } else {
+    document.getElementById('adminTab').hidden = true;
+    cloudReady = false;
+    records = {};
+  }
+});
+const TK='attProTimetableV3', DK='attProDaysV2';
+const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const defaults={Monday:6,Tuesday:7,Wednesday:6,Thursday:6,Friday:7,Saturday:4,Sunday:0};
+const subjectSchedule={
+  Monday:['Pharmacology-II Practical (Lab)','Pharmacology-II Practical (Lab)','Pharmacology-II Practical (Lab)','Tutorial – Medicinal Chemistry','Pharmaceutical Formulations','Pharmacology-II'],
+  Tuesday:['Pharmacotherapeutics-II Practical (Lab)','Pharmacotherapeutics-II Practical (Lab)','Pharmacotherapeutics-II Practical (Lab)','Tutorial – Pharmaceutical Formulations','Pharmacotherapeutics-II','Pharmaceutical Analysis','Pharmaceutical Jurisprudence'],
+  Wednesday:['Pharmaceutical Analysis Practical (Lab)','Pharmaceutical Analysis Practical (Lab)','Pharmaceutical Analysis Practical (Lab)','Pharmacotherapeutics-II','Tutorial – Pharmaceutical Analysis','Medicinal Chemistry'],
+  Thursday:['Medicinal Chemistry Practical (Lab)','Medicinal Chemistry Practical (Lab)','Medicinal Chemistry Practical (Lab)','Medicinal Chemistry','Pharmacology-II','Pharmacotherapeutics-II'],
+  Friday:['Pharmaceutical Formulations Practical (Lab)','Pharmaceutical Formulations Practical (Lab)','Pharmaceutical Formulations Practical (Lab)','Pharmaceutical Jurisprudence','Pharmaceutical Analysis','Pharmaceutical Formulations','Tutorial – Pharmacology-II'],
+  Saturday:['Medicinal Chemistry','Pharmacology-II','Pharmaceutical Analysis','Tutorial – Pharmacotherapeutics-II'],
+  Sunday:[]
+};
+let timetable=JSON.parse(localStorage.getItem(TK)||'null')||defaults;
+let records={};
+
+const $=id=>document.getElementById(id);
+async function loadCloudRecords(){
+  if(!currentUser) return;
+  const snap = await getDocs(collection(db, "users", currentUser.uid, "days"));
+  records = {};
+  snap.forEach(d => records[d.id] = d.data());
+  localStorage.setItem(DK, JSON.stringify(records));
+}
+
+const today=new Date();$('date').value=localDate(today);
+function localDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function tab(id){document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='history')renderHistory();if(id==='summary')renderSummary();if(id==='timetable')renderTimetable();if(id==='simulator')initSimulator();if(id==='admin'){loadAdminDashboard();loadAuditHistory()}}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$('date').addEventListener('change',loadDay);
+function weekday(date){return days[new Date(date+'T12:00:00').getDay()]}
+function renderTimetable(){$('timetableEditor').innerHTML=days.map(d=>`<div style="padding:10px 0;border-bottom:1px solid #e4e9f1"><div class="row"><div class="field"><b>${d}</b><div class="muted">${(subjectSchedule[d]||[]).join(' · ')||'No classes'}</div></div><div class="field"><label>Counted periods</label><input type="number" min="0" max="20" id="tt_${d}" value="${timetable[d]??0}"></div></div></div>`).join('')}
+function saveTimetable(){let next={};for(let d of days){let v=Number($('tt_'+d).value);if(!Number.isInteger(v)||v<0||v>20)return alert('Enter 0–20 periods for '+d);next[d]=v}timetable=next;localStorage.setItem(TK,JSON.stringify(timetable));alert('Timetable saved.');loadDay()}
+function resetTimetable(){if(confirm('Replace timetable with example values?')){timetable={...defaults};localStorage.setItem(TK,JSON.stringify(timetable));renderTimetable();loadDay()}}
+function loadDay(){let date=$('date').value;if(!date)return;let day=weekday(date),scheduled=timetable[day]||0,rec=records[date];$('dayName').textContent=day;$('scheduleInfo').textContent=rec?'Previously saved entry loaded':`${scheduled} counted periods from timetable`;
+let statuses=rec?.statuses||Array.from({length:scheduled},()=> 'attended');
+$('dayPeriods').innerHTML=scheduled?statuses.map((v,i)=>{let subject=(subjectSchedule[day]||[])[i]||'Subject not set';return `<div class="period"><div><b>${subject}</b><div class="muted">Class ${i+1} · ${day}</div></div><select data-period="${i}" onchange="updateTotals()"><option value="attended" ${v==='attended'?'selected':''}>Attended</option><option value="absent" ${v==='absent'?'selected':''}>Absent</option><option value="not-held" ${v==='not-held'?'selected':''}>Not held / cancelled</option></select></div>`}).join(''):'<div class="empty">No counted periods scheduled. Check your timetable or select another date.</div>';
+updateTotals()}
+function updateTotals(){let els=[...document.querySelectorAll('[data-period]')],a=els.filter(e=>e.value==='attended').length,x=els.filter(e=>e.value==='absent').length,h=els.filter(e=>e.value==='not-held').length;$('dayTotals').textContent=(a+x)+' conducted periods';$('dayBreakdown').textContent=`${a} attended · ${x} absent · ${h} not held (excluded)`}
+async function saveDay(){let date=$('date').value;if(!date)return alert('Select a date.');let els=[...document.querySelectorAll('[data-period]')];if(!els.length)return alert('There are no scheduled periods for this date. Set the timetable first.');let statuses=els.map(e=>e.value),attended=statuses.filter(x=>x==='attended').length,absent=statuses.filter(x=>x==='absent').length,conducted=attended+absent;const previous=records[date]||null;const next={statuses,attended,absent,conducted,day:weekday(date),updatedAt:new Date().toISOString()};
+if(!currentUser || !cloudReady) return alert('Not saved: Firebase cloud access is not ready. Please check Firestore Rules.');
+try { const roll=(currentUser.email||'').split('@')[0]; await setDoc(doc(db,'users',currentUser.uid), {rollNumber:roll, lastSavedAt:serverTimestamp()}, {merge:true});
+  const changes=[];const before=previous?.statuses||[];for(let i=0;i<statuses.length;i++){const oldStatus=before[i]||'not-recorded';if(oldStatus!==statuses[i])changes.push({period:i+1,oldStatus,newStatus:statuses[i]});}
+  await setDoc(doc(db,'users',currentUser.uid,'days',date), {...next,updatedAt:serverTimestamp()});
+  for(const c of changes){await addDoc(collection(db,'users',currentUser.uid,'auditLogs'),{rollNumber:roll,attendanceDate:date,period:c.period,oldStatus:c.oldStatus,newStatus:c.newStatus,actorUid:currentUser.uid,actorRoll:roll,action:'attendance-correction',recordedAt:serverTimestamp()});}
+  records[date]=next;localStorage.setItem(DK,JSON.stringify(records)); alert(changes.length?'Attendance saved. '+changes.length+' correction(s) recorded.':'Attendance saved to Firebase cloud. No status changes to log.'); renderSummary();
+} catch(e){ alert('Cloud save failed: '+(e.code||e.message)); }}
+function totals(){return Object.values(records).reduce((t,r)=>({a:t.a+r.attended,n:t.n+r.conducted}),{a:0,n:0})}
+function renderSummary(){let t=totals(),p=t.n?100*t.a/t.n:0;$('sumAtt').textContent=t.a;$('sumTotal').textContent=t.n;$('sumPct').textContent=p.toFixed(2)+'%';$('targets').innerHTML=[75,80,90,95].map(x=>{let need=x>=100?null:Math.max(0,Math.ceil((x*t.n/100-t.a)/(1-x/100)));return `<div class="period"><b>${x}% target</b><span>${need===null?'Special case':need===0?'Achieved':need+' consecutive periods to attend'}</span></div>`}).join('')}
+function renderHistory(){let arr=Object.entries(records).sort((a,b)=>b[0].localeCompare(a[0]));$('historyRows').innerHTML=arr.map(([date,r])=>`<tr><td>${date}</td><td>${r.day}</td><td>${r.conducted}</td><td>${r.attended}</td><td>${r.absent}</td><td><button class="danger" onclick="deleteDay('${date}')">Delete</button></td></tr>`).join('');$('emptyHistory').style.display=arr.length?'none':'block'}
+async function deleteDay(date){if(confirm('Delete attendance for '+date+'?')){if(!currentUser||!cloudReady)return alert('Cloud is not connected.');try{await addDoc(collection(db,'users',currentUser.uid,'auditLogs'),{rollNumber:(currentUser.email||'').split('@')[0],attendanceDate:date,period:0,oldStatus:'saved-record',newStatus:'deleted-record',actorUid:currentUser.uid,actorRoll:(currentUser.email||'').split('@')[0],action:'attendance-record-deleted',recordedAt:serverTimestamp()});await deleteDoc(doc(db,'users',currentUser.uid,'days',date));delete records[date];localStorage.setItem(DK,JSON.stringify(records));renderHistory();renderSummary()}catch(e){alert('Delete failed: '+(e.code||e.message))}}}
+function exportHistory(){let rows=[['Date','Day','Conducted','Attended','Absent'],...Object.entries(records).sort().map(([d,r])=>[d,r.day,r.conducted,r.attended,r.absent])];let csv=rows.map(r=>r.join(',')).join('\n'),a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.href=u;a.download='attendance-history.csv';a.click();URL.revokeObjectURL(u)}
+
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function loadAdminDashboard(){
+  if(!currentUser||currentUser.uid!==MASTER_ADMIN_UID)return;
+  $('adminStatus').textContent='Loading student attendance…';$('adminRows').innerHTML='';
+  try{
+    const usersSnap=await getDocs(collection(db,'users'));
+    const rows=[];
+    for(const userDoc of usersSnap.docs){
+      const uid=userDoc.id, profile=userDoc.data()||{};
+      const daysSnap=await getDocs(collection(db,'users',uid,'days'));
+      let attended=0,conducted=0,last='—';
+      daysSnap.forEach(d=>{const r=d.data()||{};attended+=Number(r.attended||0);conducted+=Number(r.conducted||0);if(d.id>last||last==='—')last=d.id});
+      const roll=profile.rollNumber||'Account '+uid.slice(0,8);
+      rows.push({roll,attended,conducted,pct:conducted?(100*attended/conducted):0,last});
+    }
+    rows.sort((a,b)=>a.roll.localeCompare(b.roll));
+    $('adminRows').innerHTML=rows.map(r=>`<tr><td>${escapeHtml(r.roll)}</td><td>${r.attended}</td><td>${r.conducted}</td><td>${r.pct.toFixed(2)}%</td><td>${escapeHtml(r.last)}</td></tr>`).join('');
+    $('adminStatus').textContent=rows.length?`${rows.length} account(s) found. Accounts appear here after signing in to this version.`:'No profiles found yet. A student appears after signing in to this version.';
+  }catch(e){$('adminStatus').textContent='Could not load dashboard: '+(e.code||e.message);}
+}
+$('refreshAdmin').addEventListener('click',loadAdminDashboard);
+
+async function loadAuditHistory(){
+ if(!currentUser||currentUser.uid!==MASTER_ADMIN_UID)return;
+ $('auditStatus').textContent='Loading correction history…';$('auditRows').innerHTML='';
+ try{const usersSnap=await getDocs(collection(db,'users'));const logs=[];for(const u of usersSnap.docs){const profile=u.data()||{};const snap=await getDocs(collection(db,'users',u.id,'auditLogs'));snap.forEach(d=>{const x=d.data()||{};logs.push({...x,rollNumber:x.rollNumber||profile.rollNumber||'Unknown'});});}
+ logs.sort((a,b)=>{const ta=a.recordedAt?.toMillis?.()||0,tb=b.recordedAt?.toMillis?.()||0;return tb-ta;});
+ $('auditRows').innerHTML=logs.map(x=>{const stamp=x.recordedAt?.toDate?.().toLocaleString?.()||'Just recorded';return `<tr><td>${escapeHtml(x.rollNumber)}</td><td>${escapeHtml(x.attendanceDate)}</td><td>${escapeHtml(x.oldStatus)}</td><td>${escapeHtml(x.newStatus)}</td><td>${escapeHtml(x.actorRoll||'Student')}</td><td>${escapeHtml(stamp)}</td></tr>`}).join('');
+ $('auditStatus').textContent=logs.length?`${logs.length} recorded change(s).`:'No corrections recorded yet.';
+ }catch(e){$('auditStatus').textContent='Could not load correction history: '+(e.code||e.message);}
+}
+
+
+function initSimulator(){
+  const t=totals();
+  if(!$('simAtt').dataset.touched)$('simAtt').value=t.a;
+  if(!$('simTotal').dataset.touched)$('simTotal').value=t.n;
+  if(!$('simStart').value)$('simStart').value=localDate(new Date(Date.now()+86400000));
+  if(!$('simEnd').value)$('simEnd').value=$('simStart').value;
+}
+['simAtt','simTotal','simTarget'].forEach(id=>$(id).addEventListener('input',()=>$(id).dataset.touched='1'));
+function runSimulation(){
+  const a=Number($('simAtt').value),n=Number($('simTotal').value),target=Number($('simTarget').value);
+  const start=$('simStart').value,end=$('simEnd').value;
+  if(!Number.isInteger(a)||!Number.isInteger(n)||a<0||n<0||a>n)return alert('Check your current attended and total periods. Attended cannot exceed total.');
+  if(!(target>0&&target<=100))return alert('Enter a target greater than 0 and up to 100%.');
+  if(!start||!end||end<start)return alert('Choose a valid date range.');
+  let missed=0,daysCount=0,details=[];
+  for(let d=new Date(start+'T12:00:00');d<=new Date(end+'T12:00:00');d.setDate(d.getDate()+1)){
+    const key=localDate(d),day=weekday(key),scheduled=Number(timetable[day]||0);
+    if(!scheduled)continue;
+    daysCount++;
+    // Do not count a date already recorded as a future absence again.
+    const already=records[key];
+    const add=already?0:scheduled;
+    missed+=add;
+    details.push(`${key} (${day}): ${already?'already recorded — no extra periods':scheduled+' periods assumed absent'}`);
+  }
+  if(!daysCount)return $('simResults').innerHTML='<div class="empty">No counted periods are scheduled in this date range.</div>';
+  const before=n?100*a/n:0,afterTotal=n+missed,after=afterTotal?100*a/afterTotal:0,drop=before-after;
+  const needed=Math.max(0,Math.ceil((target*afterTotal/100-a)/(1-target/100)));
+  const targetMet=after>=target-1e-9;
+  $('simResults').innerHTML=`
+    <div class="grid">
+      <div class="card"><div class="muted">Before leave</div><div class="metric">${before.toFixed(2)}%</div></div>
+      <div class="card"><div class="muted">After leave</div><div class="metric" style="color:${targetMet?'#15966b':'#d84b55'}">${after.toFixed(2)}%</div></div>
+      <div class="card"><div class="muted">Decrease</div><div class="metric">${drop.toFixed(2)}%</div></div>
+    </div>
+    <div class="card"><b>Predicted impact</b><p>${missed} additional absent periods across ${daysCount} scheduled day(s).</p><p>Projected total: ${afterTotal} periods; attended remains ${a}.</p><p>${targetMet?'You remain at or above your '+target+'% target.':'You would fall below your '+target+'% target.'} ${needed?`You would need approximately ${needed} consecutive attended periods (with no further absences) to reach the target again.`:'Your target is already achieved.'}</p></div>
+    <div class="card"><b>Dates included</b><ul>${details.map(x=>'<li>'+x+'</li>').join('')}</ul></div>`;
+}
+function clearSimulation(){
+  ['simAtt','simTotal','simTarget','simStart','simEnd'].forEach(id=>{ $(id).value=''; delete $(id).dataset.touched; });
+  $('simResults').innerHTML='<div class="empty">Choose dates and calculate to see the predicted impact.</div>';
+  initSimulator();
+}
+
+renderTimetable();loadDay();renderSummary();
+Object.assign(window,{loadDay,saveDay,saveTimetable,resetTimetable,exportHistory,runSimulation,clearSimulation,deleteDay,updateTotals});
+</script></body></html>
