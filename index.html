@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Attendance Pro – Student Names & Cloud Fix v11</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Attendance Pro – Automatic Student Profile Fix v12</title>
 <style>
 :root{--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#69758a;--line:#e4e9f1;--blue:#315efb;--green:#15966b;--red:#d84b55}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}header{background:#101827;color:#fff;padding:18px max(16px,calc((100% - 1050px)/2))}.brand{font-weight:800}.sub{font-size:12px;color:#bdc8d8}main{max-width:1050px;margin:20px auto;padding:0 14px}.tabs,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tabs{margin-bottom:15px}button{border:0;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer;background:#e8edff;color:#2345c5}button.primary{background:var(--blue);color:#fff}button.danger{background:#fff0f0;color:#b52f3a}.tab.active{background:var(--blue);color:#fff}.panel{display:none}.panel.active{display:block}.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{font-size:25px;font-weight:800}.muted{color:var(--muted);font-size:13px}h2{font-size:19px;margin:0 0 5px}h3{font-size:15px;margin:0 0 10px}label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:9px 0 5px}input,select{width:100%;padding:11px;border:1px solid #d6deea;border-radius:10px;background:#fff;font:inherit;color:var(--ink)}.field{flex:1;min-width:140px}.pill{display:inline-block;padding:4px 8px;border-radius:30px;background:#e9f8f1;color:#08744f;font-size:11px;font-weight:750}.notice{padding:12px;border-radius:12px;background:#fff8e8;color:#74551b;font-size:12px;margin-bottom:14px}.period{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:10px 0}.period:last-child{border:0}.period select{max-width:150px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:520px}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{font-size:11px;color:var(--muted)}.empty{padding:20px;text-align:center;color:var(--muted)}.countdown-card{margin-top:14px;padding:18px;border-radius:14px;background:#101827;color:#fff;text-align:center}.countdown-label{font-size:13px;color:#c4cede}.countdown-number{font-size:clamp(42px,10vw,68px);font-weight:900;line-height:1.15;letter-spacing:2px;font-variant-numeric:tabular-nums;transition:transform .2s ease,opacity .2s ease}.countdown-number.bump{transform:scale(1.08);opacity:.75}.countdown-caption{font-size:13px;color:#c4cede;margin-top:5px}.target-status{font-size:13px;margin-top:10px;color:#c4cede}@media(max-width:650px){.grid{grid-template-columns:1fr 1fr}}
@@ -120,21 +120,46 @@ onAuthStateChanged(auth, async user => {
     document.getElementById('adminTab').hidden = !isMaster;
     document.getElementById("signedInAs").textContent = "Signed in: " + roll + (isMaster ? " · Primary Master Admin" : " · Student");
     try {
-      // Register this signed-in account so the Primary Master Admin can discover it.
-      // This stores only the roll number and timestamps, never passwords.
-      await setDoc(doc(db, "users", user.uid), {
-        rollNumber: roll,
-        lastLoginAt: serverTimestamp()
-      }, { merge: true });
+      const profileRef = doc(db, "users", user.uid);
+      const profileSnap = await getDoc(profileRef);
+      if (isMaster) {
+        // Keep the existing Master Admin profile and data unchanged.
+        if (profileSnap.exists()) {
+          await setDoc(profileRef, { lastLoginAt: serverTimestamp() }, { merge: true });
+        }
+      } else {
+        // Repair older student accounts that have Firebase Authentication but no
+        // Firestore profile. Firestore Rules still enforce the permitted roll list.
+        if (!isAllowedStudentRoll(roll)) {
+          throw new Error("This account does not have an approved student roll number.");
+        }
+        if (!profileSnap.exists()) {
+          await setDoc(profileRef, {
+            rollNumber: roll,
+            role: "student",
+            createdAt: serverTimestamp(),
+            lastLoginAt: serverTimestamp()
+          });
+        } else {
+          const existingProfile = profileSnap.data() || {};
+          if (existingProfile.role !== "student") {
+            throw new Error("Student profile is missing the student role. Please contact the Master Admin.");
+          }
+          await setDoc(profileRef, {
+            rollNumber: roll,
+            lastLoginAt: serverTimestamp()
+          }, { merge: true });
+        }
+      }
       await loadCloudRecords();
-      const profileForName = await getDoc(doc(db, "users", user.uid));
+      const profileForName = await getDoc(profileRef);
       $("studentName").value = profileForName.exists() ? (profileForName.data().studentName || "") : "";
       cloudReady = true;
       $("connectionNotice").innerHTML = "<b>Cloud connected:</b> Your attendance records are synced with Firebase.";
       loadDay(); renderSummary();
     } catch (e) {
       cloudReady = false;
-      $("connectionNotice").innerHTML = "<b>Cloud connection blocked:</b> Firestore rules are not published yet, or access is denied. Your entries will not be saved to cloud. Error: " + (e.code || e.message);
+      $("connectionNotice").innerHTML = "<b>Cloud connection blocked:</b> " + (e.code || e.message) + ". Your entries will not be saved to cloud.";
     }
   } else {
     document.getElementById('adminTab').hidden = true;
