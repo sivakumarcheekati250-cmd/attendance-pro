@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Attendance Pro – Correction History v6</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Attendance Pro – Student Names & Cloud Fix v11</title>
 <style>
 :root{--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#69758a;--line:#e4e9f1;--blue:#315efb;--green:#15966b;--red:#d84b55}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}header{background:#101827;color:#fff;padding:18px max(16px,calc((100% - 1050px)/2))}.brand{font-weight:800}.sub{font-size:12px;color:#bdc8d8}main{max-width:1050px;margin:20px auto;padding:0 14px}.tabs,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tabs{margin-bottom:15px}button{border:0;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer;background:#e8edff;color:#2345c5}button.primary{background:var(--blue);color:#fff}button.danger{background:#fff0f0;color:#b52f3a}.tab.active{background:var(--blue);color:#fff}.panel{display:none}.panel.active{display:block}.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{font-size:25px;font-weight:800}.muted{color:var(--muted);font-size:13px}h2{font-size:19px;margin:0 0 5px}h3{font-size:15px;margin:0 0 10px}label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:9px 0 5px}input,select{width:100%;padding:11px;border:1px solid #d6deea;border-radius:10px;background:#fff;font:inherit;color:var(--ink)}.field{flex:1;min-width:140px}.pill{display:inline-block;padding:4px 8px;border-radius:30px;background:#e9f8f1;color:#08744f;font-size:11px;font-weight:750}.notice{padding:12px;border-radius:12px;background:#fff8e8;color:#74551b;font-size:12px;margin-bottom:14px}.period{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:10px 0}.period:last-child{border:0}.period select{max-width:150px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:520px}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{font-size:11px;color:var(--muted)}.empty{padding:20px;text-align:center;color:var(--muted)}.countdown-card{margin-top:14px;padding:18px;border-radius:14px;background:#101827;color:#fff;text-align:center}.countdown-label{font-size:13px;color:#c4cede}.countdown-number{font-size:clamp(42px,10vw,68px);font-weight:900;line-height:1.15;letter-spacing:2px;font-variant-numeric:tabular-nums;transition:transform .2s ease,opacity .2s ease}.countdown-number.bump{transform:scale(1.08);opacity:.75}.countdown-caption{font-size:13px;color:#c4cede;margin-top:5px}.target-status{font-size:13px;margin-top:10px;color:#c4cede}@media(max-width:650px){.grid{grid-template-columns:1fr 1fr}}
@@ -14,6 +14,7 @@
   <button id="loginBtn" class="primary" style="width:100%;margin-top:14px">Sign in</button>
   <div style="border-top:1px solid #e4e9f1;margin-top:18px;padding-top:14px">
     <h3>Create student account</h3><div class="muted">Only approved Pharm-D III Year roll numbers can register. Students choose their own password.</div>
+    <label for="registerName">Student full name</label><input id="registerName" autocomplete="name" placeholder="Enter your full name">
     <label for="registerRoll">College roll number</label><input id="registerRoll" autocomplete="username" placeholder="Enter roll number">
     <label for="registerPass">Create password (at least 6 characters)</label><input id="registerPass" type="password" autocomplete="new-password" placeholder="Create password">
     <label for="registerPass2">Confirm password</label><input id="registerPass2" type="password" autocomplete="new-password" placeholder="Re-enter password">
@@ -39,7 +40,7 @@
 <div class="notice">Loaded from your Pharm-D III Year timetable effective 10-12-2026. Library periods and lunch are excluded; 3-hour labs count as 3 periods. Verify any future timetable changes here.</div>
 </section>
 <section id="history" class="panel"><div class="card"><div class="row" style="justify-content:space-between"><div><h2>Daily history</h2><div class="muted">Saved attendance entries</div></div><button onclick="exportHistory()">Export CSV</button></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Day</th><th>Scheduled</th><th>Attended</th><th>Absent</th><th>Action</th></tr></thead><tbody id="historyRows"></tbody></table></div><div id="emptyHistory" class="empty">No daily entries saved yet.</div></div></section>
-<section id="summary" class="panel"><div class="card"><h2>Previous attendance (before using this app)</h2><div class="muted">Enter your college totals up to the day before your first saved app entry. These values are added to your saved daily records.</div><div class="grid"><div><label>Previous attended periods</label><input type="number" min="0" step="1" id="previousAtt"></div><div><label>Previous conducted periods</label><input type="number" min="0" step="1" id="previousTotal"></div></div><button class="primary" style="margin-top:12px" id="savePrevious">Save previous attendance</button><div class="muted" id="previousMessage" style="margin-top:8px"></div></div><div class="grid"><div class="card"><div class="muted">Attended periods</div><div class="metric" id="sumAtt">0</div></div><div class="card"><div class="muted">Total conducted</div><div class="metric" id="sumTotal">0</div></div><div class="card"><div class="muted">Current attendance</div><div class="metric" id="sumPct">0%</div></div></div><div class="card"><h3>My attendance target</h3><div class="muted">Enter your own target percentage. No preset targets are applied.</div><label>Your target (%)</label><input type="number" min="0.01" max="100" step="0.01" id="manualTarget" placeholder="Enter your target percentage"><button class="primary" style="margin-top:10px" id="saveTarget">Save my target</button><div class="muted" id="targetMessage" style="margin-top:8px"></div><div id="targetResult" style="margin-top:10px"><div class="countdown-card"><div class="countdown-label">PERIODS LEFT TO REACH YOUR TARGET</div><div class="countdown-number" id="targetCount">—</div><div class="countdown-caption">consecutive periods without absence</div><div class="target-status" id="targetStatus">Enter your target percentage to calculate.</div></div></div></div></section>
+<section id="summary" class="panel"><div class="card"><h2>My student profile</h2><div class="muted">Enter your name. The Master Admin will see it beside your roll number.</div><label for="studentName">Student full name</label><input id="studentName" maxlength="80" placeholder="Enter your full name"><button class="primary" style="margin-top:10px" id="saveStudentName">Save student name</button><div class="muted" id="studentNameMessage" style="margin-top:8px"></div></div><div class="card"><h2>Previous attendance (before using this app)</h2><div class="muted">Enter your college totals up to the day before your first saved app entry. These values are added to your saved daily records.</div><div class="grid"><div><label>Previous attended periods</label><input type="number" min="0" step="1" id="previousAtt"></div><div><label>Previous conducted periods</label><input type="number" min="0" step="1" id="previousTotal"></div></div><button class="primary" style="margin-top:12px" id="savePrevious">Save previous attendance</button><div class="muted" id="previousMessage" style="margin-top:8px"></div></div><div class="grid"><div class="card"><div class="muted">Attended periods</div><div class="metric" id="sumAtt">0</div></div><div class="card"><div class="muted">Total conducted</div><div class="metric" id="sumTotal">0</div></div><div class="card"><div class="muted">Current attendance</div><div class="metric" id="sumPct">0%</div></div></div><div class="card"><h3>My attendance target</h3><div class="muted">Enter your own target percentage. No preset targets are applied.</div><label>Your target (%)</label><input type="number" min="0.01" max="100" step="0.01" id="manualTarget" placeholder="Enter your target percentage"><button class="primary" style="margin-top:10px" id="saveTarget">Save my target</button><div class="muted" id="targetMessage" style="margin-top:8px"></div><div id="targetResult" style="margin-top:10px"><div class="countdown-card"><div class="countdown-label">PERIODS LEFT TO REACH YOUR TARGET</div><div class="countdown-number" id="targetCount">—</div><div class="countdown-caption">consecutive periods without absence</div><div class="target-status" id="targetStatus">Enter your target percentage to calculate.</div></div></div></div></section>
 <section id="simulator" class="panel">
 <div class="card">
 <h2>What-if leave simulator</h2>
@@ -60,7 +61,7 @@
 <div class="notice">Calculation assumes every scheduled counted period on the selected dates will be missed. Library periods are excluded through your timetable. Public holidays, college closures and special timetable changes must be adjusted in My Timetable before simulating.</div>
 </section>
 <section id="admin" class="panel">
-<div class="card"><div class="row" style="justify-content:space-between"><div><h2>Master Admin Dashboard</h2><div class="muted">Read-only attendance overview for accounts that have saved attendance.</div></div><button class="primary" id="refreshAdmin">Refresh list</button></div><div id="adminStatus" class="muted" style="margin-top:12px">Loading student records…</div><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Roll number</th><th>Attended</th><th>Conducted</th><th>Attendance</th><th>Last saved</th></tr></thead><tbody id="adminRows"></tbody></table></div></div>
+<div class="card"><div class="row" style="justify-content:space-between"><div><h2>Master Admin Dashboard</h2><div class="muted">Read-only attendance overview for accounts that have saved attendance.</div></div><button class="primary" id="refreshAdmin">Refresh list</button></div><div id="adminStatus" class="muted" style="margin-top:12px">Loading student records…</div><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Student name</th><th>Roll number</th><th>Attended</th><th>Conducted</th><th>Attendance</th><th>Last saved</th></tr></thead><tbody id="adminRows"></tbody></table></div></div>
 <div class="card" style="margin-top:14px"><h2>Attendance correction history</h2><div class="muted">Master Admin view of recorded changes across student accounts.</div><div id="auditStatus" class="muted" style="margin-top:10px">Open this tab to load correction history.</div><div class="tablewrap"><table><thead><tr><th>Roll number</th><th>Attendance date</th><th>Old status</th><th>New status</th><th>Changed by</th><th>Recorded at</th></tr></thead><tbody id="auditRows"></tbody></table></div></div><div class="notice">Registration checks the permitted roll-number list in this app. This client-side check alone is not secure against someone modifying the app; strong enforcement requires server-side verification or pre-created accounts. This dashboard does not display passwords or private login credentials. Accounts appear after their first successful sign-in to this version. Only roll numbers and attendance summaries are shown; passwords are never stored here. Student registration is available below the sign-in form. Viewer-admin access is not included in this version.</div>
 </section>
 </main>
@@ -92,16 +93,18 @@ document.getElementById("loginBtn").addEventListener("click", async () => {
 });
 document.getElementById("registerBtn").addEventListener("click", async () => {
   const roll = document.getElementById("registerRoll").value.trim().toUpperCase();
+  const studentName = document.getElementById("registerName").value.trim();
   const pass = document.getElementById("registerPass").value;
   const pass2 = document.getElementById("registerPass2").value;
   const msg = document.getElementById("registerMessage");
+  if (!studentName || studentName.length > 80) { msg.textContent = "Enter your full name (maximum 80 characters)."; return; }
   if (!isAllowedStudentRoll(roll)) { msg.textContent = "Registration is allowed only for roll numbers 24105C010001–24105C010003 and 24105C010005–24105C010021. Roll number 24105C010004 is reserved for Master Admin."; return; }
   if (pass.length < 6) { msg.textContent = "Password must contain at least 6 characters."; return; }
   if (pass !== pass2) { msg.textContent = "The passwords do not match."; return; }
   msg.textContent = "Creating account…";
   try {
     const credential = await createUserWithEmailAndPassword(auth, `${roll}@attendance-pro-495d9.firebaseapp.com`, pass);
-    await setDoc(doc(db, "users", credential.user.uid), { rollNumber: roll, role: "student", createdAt: serverTimestamp(), lastLoginAt: serverTimestamp() });
+    await setDoc(doc(db, "users", credential.user.uid), { rollNumber: roll, role: "student", studentName, createdAt: serverTimestamp(), lastLoginAt: serverTimestamp() });
     msg.textContent = "Account created and automatically approved. You are now signed in.";
   } catch (e) {
     msg.textContent = e.code === "auth/email-already-in-use" ? "This roll number already has an account. Sign in instead." : (e.code === "auth/weak-password" ? "Choose a stronger password (at least 6 characters)." : "Registration failed: " + (e.code || e.message));
@@ -112,7 +115,7 @@ onAuthStateChanged(auth, async user => {
   currentUser = user;
   loginGate.hidden = !!user; appRoot.hidden = !user;
   if (user) {
-    const roll = (user.email || "").split("@")[0];
+    const roll = (user.email || "").split("@")[0].toUpperCase();
     const isMaster = user.uid === MASTER_ADMIN_UID;
     document.getElementById('adminTab').hidden = !isMaster;
     document.getElementById("signedInAs").textContent = "Signed in: " + roll + (isMaster ? " · Primary Master Admin" : " · Student");
@@ -124,6 +127,8 @@ onAuthStateChanged(auth, async user => {
         lastLoginAt: serverTimestamp()
       }, { merge: true });
       await loadCloudRecords();
+      const profileForName = await getDoc(doc(db, "users", user.uid));
+      $("studentName").value = profileForName.exists() ? (profileForName.data().studentName || "") : "";
       cloudReady = true;
       $("connectionNotice").innerHTML = "<b>Cloud connected:</b> Your attendance records are synced with Firebase.";
       loadDay(); renderSummary();
@@ -185,13 +190,22 @@ updateTotals()}
 function updateTotals(){let els=[...document.querySelectorAll('[data-period]')],a=els.filter(e=>e.value==='attended').length,x=els.filter(e=>e.value==='absent').length,h=els.filter(e=>e.value==='not-held').length;$('dayTotals').textContent=(a+x)+' conducted periods';$('dayBreakdown').textContent=`${a} attended · ${x} absent · ${h} not held (excluded)`}
 async function saveDay(){let date=$('date').value;if(!date)return alert('Select a date.');let els=[...document.querySelectorAll('[data-period]')];if(!els.length)return alert('There are no scheduled periods for this date. Set the timetable first.');let statuses=els.map(e=>e.value),attended=statuses.filter(x=>x==='attended').length,absent=statuses.filter(x=>x==='absent').length,conducted=attended+absent;const previous=records[date]||null;const next={statuses,attended,absent,conducted,day:weekday(date),updatedAt:new Date().toISOString()};
 if(!currentUser || !cloudReady) return alert('Not saved: Firebase cloud access is not ready. Please check Firestore Rules.');
-try { const roll=(currentUser.email||'').split('@')[0]; await setDoc(doc(db,'users',currentUser.uid), {rollNumber:roll, lastSavedAt:serverTimestamp()}, {merge:true});
+try { const roll=(currentUser.email||'').split('@')[0].toUpperCase(); await setDoc(doc(db,'users',currentUser.uid), {rollNumber:roll, lastSavedAt:serverTimestamp()}, {merge:true});
   const changes=[];const before=previous?.statuses||[];for(let i=0;i<statuses.length;i++){const oldStatus=before[i]||'not-recorded';if(oldStatus!==statuses[i])changes.push({period:i+1,oldStatus,newStatus:statuses[i]});}
   await setDoc(doc(db,'users',currentUser.uid,'days',date), {...next,updatedAt:serverTimestamp()});
   for(const c of changes){await addDoc(collection(db,'users',currentUser.uid,'auditLogs'),{rollNumber:roll,attendanceDate:date,period:c.period,oldStatus:c.oldStatus,newStatus:c.newStatus,actorUid:currentUser.uid,actorRoll:roll,action:'attendance-correction',recordedAt:serverTimestamp()});}
   records[date]=next;localStorage.setItem(DK,JSON.stringify(records)); alert(changes.length?'Attendance saved. '+changes.length+' correction(s) recorded.':'Attendance saved to Firebase cloud. No status changes to log.'); renderSummary();
 } catch(e){ alert('Cloud save failed: '+(e.code||e.message)); }}
 function totals(){const daily=Object.values(records).reduce((t,r)=>({a:t.a+r.attended,n:t.n+r.conducted}),{a:0,n:0});return {a:previousAttended+daily.a,n:previousConducted+daily.n}}
+
+async function saveStudentName(){
+  const name=$("studentName").value.trim();
+  if(!name||name.length>80)return alert("Enter your full name (maximum 80 characters).");
+  if(!currentUser||!cloudReady)return alert("Please sign in with cloud connection before saving.");
+  try{await setDoc(doc(db,"users",currentUser.uid),{studentName:name},{merge:true});$("studentNameMessage").textContent="Student name saved to your account.";}
+  catch(e){alert("Could not save student name: "+(e.code||e.message));}
+}
+$("saveStudentName").addEventListener("click",saveStudentName);
 async function savePreviousAttendance(){const a=Number($("previousAtt").value),n=Number($("previousTotal").value);if(!Number.isInteger(a)||!Number.isInteger(n)||a<0||n<0||a>n)return alert("Enter valid totals. Attended periods cannot exceed conducted periods.");if(!currentUser||!cloudReady)return alert("Please sign in with cloud connection before saving.");try{await setDoc(doc(db,"users",currentUser.uid),{previousAttended:a,previousConducted:n},{merge:true});previousAttended=a;previousConducted=n;renderSummary();$("previousMessage").textContent="Previous attendance saved to your account.";}catch(e){alert("Could not save previous attendance: "+(e.code||e.message));}}
 $("savePrevious").addEventListener("click",savePreviousAttendance);
 async function saveTarget(){const v=Number($("manualTarget").value);if(!(v>0&&v<=100))return alert("Enter a target greater than 0 and up to 100%.");if(!currentUser||!cloudReady)return alert("Please sign in with cloud connection before saving.");try{await setDoc(doc(db,"users",currentUser.uid),{targetPercent:v},{merge:true});targetPercent=v;$("simTarget").value=v;renderSummary();$("targetMessage").textContent="Your target has been saved to your account.";}catch(e){alert("Could not save target: "+(e.code||e.message));}}
@@ -215,10 +229,11 @@ async function loadAdminDashboard(){
       let attended=Number(profile.previousAttended||0),conducted=Number(profile.previousConducted||0),last='—';
       daysSnap.forEach(d=>{const r=d.data()||{};attended+=Number(r.attended||0);conducted+=Number(r.conducted||0);if(d.id>last||last==='—')last=d.id});
       const roll=profile.rollNumber||'Account '+uid.slice(0,8);
-      rows.push({roll,attended,conducted,pct:conducted?(100*attended/conducted):0,last});
+      const studentName=profile.studentName||'—';
+      rows.push({studentName,roll,attended,conducted,pct:conducted?(100*attended/conducted):0,last});
     }
     rows.sort((a,b)=>a.roll.localeCompare(b.roll));
-    $('adminRows').innerHTML=rows.map(r=>`<tr><td>${escapeHtml(r.roll)}</td><td>${r.attended}</td><td>${r.conducted}</td><td>${r.pct.toFixed(2)}%</td><td>${escapeHtml(r.last)}</td></tr>`).join('');
+    $('adminRows').innerHTML=rows.map(r=>`<tr><td>${escapeHtml(r.studentName)}</td><td>${escapeHtml(r.roll)}</td><td>${r.attended}</td><td>${r.conducted}</td><td>${r.pct.toFixed(2)}%</td><td>${escapeHtml(r.last)}</td></tr>`).join('');
     $('adminStatus').textContent=rows.length?`${rows.length} account(s) found. Accounts appear here after signing in to this version.`:'No profiles found yet. A student appears after signing in to this version.';
   }catch(e){$('adminStatus').textContent='Could not load dashboard: '+(e.code||e.message);}
 }
